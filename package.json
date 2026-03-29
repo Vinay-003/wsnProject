@@ -4,15 +4,11 @@
   "version": "1.0.0",
   "scripts": {
     "start": "expo start",
-    "phone": "./start-phone-testing.sh",
-    "reset-project": "node ./scripts/reset-project.js",
     "android": "expo start --android",
     "ios": "expo start --ios",
     "web": "expo start --web",
     "lint": "expo lint",
-    "start:api": "node backend/server.js",
-    "setup": "node simulator/setup.js",
-    "nodemcu": "node simulator/nodemcu.js"
+    "start:api": "node backend/server.js"
   },
   "dependencies": {
     "@expo/vector-icons": "^15.0.3",
@@ -20,9 +16,8 @@
     "@react-navigation/bottom-tabs": "^7.4.0",
     "@react-navigation/elements": "^2.6.3",
     "@react-navigation/native": "^7.1.8",
-    "aedes": "^0.51.3",
-    "bcryptjs": "^3.0.3",
     "cors": "^2.8.5",
+    "dotenv": "^17.3.1",
     "expo": "~54.0.25",
     "expo-clipboard": "~8.0.7",
     "expo-constants": "~18.0.10",
@@ -38,8 +33,7 @@
     "expo-system-ui": "~6.0.8",
     "expo-web-browser": "~15.0.9",
     "express": "^4.19.2",
-    "mqtt": "^5.14.1",
-    "node-fetch": "^2.7.0",
+    "mongoose": "^9.3.3",
     "react": "19.1.0",
     "react-dom": "19.1.0",
     "react-native": "^0.81.5",
@@ -51,11 +45,11 @@
     "react-native-web": "~0.21.0",
     "react-native-worklets": "0.5.1",
     "socket.io": "^4.8.1",
-    "socket.io-client": "^4.8.1",
-    "uuid": "^13.0.0"
+    "socket.io-client": "^4.8.1"
   },
   "devDependencies": {
     "@types/react": "~19.1.0",
+    "baseline-browser-mapping": "^2.10.12",
     "eslint": "^9.25.0",
     "eslint-config-expo": "~10.0.0",
     "typescript": "~5.9.2"

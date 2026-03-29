@@ -17,14 +17,13 @@ interface Reading {
 }
 
 interface HistoricalDataProps {
-  channelId: string;
-  apiKey: string;
+  stationId: string;
   isDark: boolean;
 }
 
 type TimeRange = 'hour' | 'day' | 'week' | 'month' | 'custom';
 
-const HistoricalDataAnalysis: React.FC<HistoricalDataProps> = ({ channelId, apiKey, isDark }) => {
+const HistoricalDataAnalysis: React.FC<HistoricalDataProps> = ({ stationId, isDark }) => {
   const [readings, setReadings] = useState<Reading[]>([]);
   const [timeRange, setTimeRange] = useState<TimeRange>('day');
   const [loading, setLoading] = useState(false);
@@ -44,7 +43,7 @@ const HistoricalDataAnalysis: React.FC<HistoricalDataProps> = ({ channelId, apiK
 
   useEffect(() => {
     fetchHistoricalData();
-  }, [timeRange, channelId]);
+  }, [timeRange, stationId]);
 
   const fetchHistoricalData = async () => {
     setLoading(true);
@@ -73,7 +72,7 @@ const HistoricalDataAnalysis: React.FC<HistoricalDataProps> = ({ channelId, apiK
       }
 
       const response = await fetch(
-        `${API_BASE}/api/channels/${channelId}/readings?startTime=${startTime.toISOString()}&endTime=${now.toISOString()}`
+        `${API_BASE}/api/stations/${stationId}/readings?startTime=${startTime.toISOString()}&endTime=${now.toISOString()}`
       );
       
       if (response.ok) {
@@ -116,10 +115,10 @@ const HistoricalDataAnalysis: React.FC<HistoricalDataProps> = ({ channelId, apiK
   }, [selectedMetric, readings]);
 
   const renderChart = () => {
-    if (readings.length === 0) {
+    if (readings.length < 2) {
       return (
         <View style={styles.emptyChart}>
-          <ThemedText>No data available for selected time range</ThemedText>
+          <ThemedText>Need at least 2 readings to draw a chart</ThemedText>
         </View>
       );
     }
@@ -130,19 +129,35 @@ const HistoricalDataAnalysis: React.FC<HistoricalDataProps> = ({ channelId, apiK
     const chartWidth = width - padding.left - padding.right;
     const chartHeight = height - padding.top - padding.bottom;
 
-    const values = readings.map(r => r[selectedMetric] as number).filter(v => !isNaN(v));
+    const values = readings.map(r => r[selectedMetric] as number).filter(v => !isNaN(v) && isFinite(v));
+    if (values.length === 0) {
+      return (
+        <View style={styles.emptyChart}>
+          <ThemedText>No valid data for this metric</ThemedText>
+        </View>
+      );
+    }
     const minValue = Math.min(...values);
     const maxValue = Math.max(...values);
     const range = maxValue - minValue || 1;
 
     const points = readings.map((reading, i) => {
       const value = reading[selectedMetric] as number;
-      if (isNaN(value)) return null;
-      
+      if (isNaN(value) || !isFinite(value)) return null;
+
       const x = padding.left + (i / (readings.length - 1)) * chartWidth;
       const y = padding.top + chartHeight - ((value - minValue) / range) * chartHeight;
+      if (!isFinite(x) || !isFinite(y)) return null;
       return `${x},${y}`;
     }).filter(p => p !== null).join(' ');
+
+    if (!points) {
+      return (
+        <View style={styles.emptyChart}>
+          <ThemedText>No valid data points to display</ThemedText>
+        </View>
+      );
+    }
 
     // Get color based on metric
     let color = '#2ecc71';
@@ -219,11 +234,12 @@ const HistoricalDataAnalysis: React.FC<HistoricalDataProps> = ({ channelId, apiK
           {/* Data points */}
           {readings.map((reading, i) => {
             const value = reading[selectedMetric] as number;
-            if (isNaN(value)) return null;
-            
+            if (isNaN(value) || !isFinite(value)) return null;
+
             const x = padding.left + (i / (readings.length - 1)) * chartWidth;
             const y = padding.top + chartHeight - ((value - minValue) / range) * chartHeight;
-            
+            if (!isFinite(x) || !isFinite(y)) return null;
+
             return (
               <Circle
                 key={i}

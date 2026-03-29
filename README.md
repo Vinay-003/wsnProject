@@ -1,227 +1,327 @@
 # IoT Air Quality Monitoring System
 
-Full-stack IoT air-quality platform with:
-- Expo React Native mobile app
-- Node.js backend (REST + WebSocket)
-- MQTT broker/subscriber pipeline
-- NodeMCU sensor simulator
+Real-time air quality dashboard. An ESP8266 device sends sensor data to a Node.js backend (MongoDB Atlas), and an Expo mobile app displays live readings, AQI gauges, and historical charts.
 
-This project lets you create channels, stream sensor readings (CO2, temperature, humidity), compute AQI, and view live + historical metrics on mobile.
+---
 
-## 1. What This Project Does
+## Architecture
 
-The system simulates a real IoT monitoring architecture:
-- A simulated NodeMCU device publishes sensor readings.
-- Backend validates channel/API keys and stores readings.
-- AQI is calculated from pollutant values.
-- WebSocket pushes new readings to subscribed mobile clients in real time.
-- Mobile app visualizes current conditions and trends.
-
-## 2. Architecture Overview
-
-Main components:
-- Mobile app: `app/`, `components/`, `hooks/`
-- API server: `backend/server.js`
-- MQTT broker: `backend/mqtt-broker.js`
-- MQTT subscriber bridge: `backend/mqtt-subscriber.js`
-- Data layer: `backend/database.js` (JSON-backed local storage)
-- Simulator: `simulator/nodemcu.js`
-
-Data paths:
-- HTTP ingestion path:
-  1. Simulator -> `POST /api/sensor-data`
-  2. Server validates write key, computes AQI, stores reading
-  3. Server emits `newReading` via Socket.IO to channel room
-- MQTT ingestion path:
-  1. Simulator publishes to `sensors/<channelId>/readings`
-  2. MQTT subscriber receives + parses payload
-  3. Stores reading + forwards to WebSocket clients
-
-## 3. Repository Structure
-
-```text
-project/
-├── app/                        # Expo Router screens (login/register/tabs)
-├── components/                 # UI and chart/gauge components
-├── hooks/                      # Custom hooks (including WebSocket hook)
-├── backend/
-│   ├── server.js               # REST API + Socket.IO + simulator control
-│   ├── mqtt-broker.js          # Local MQTT broker (Aedes)
-│   ├── mqtt-subscriber.js      # MQTT -> DB -> WebSocket bridge
-│   └── database.js             # Local JSON persistence
-├── simulator/
-│   ├── nodemcu.js              # Device simulator (HTTP/MQTT payload sender)
-│   └── setup.js
-├── scripts/
-│   ├── fresh-start.sh          # Guided reset + setup helper
-│   ├── status.sh               # Running-process check
-│   └── clean.sh                # Stop services + clean data
-├── start-full-stack.sh         # Starts MQTT broker + backend server
-└── .env                        # Mobile API base URL
+```
+ESP8266 (physical device)
+    │  POST /api/sensor-data
+    ▼
+┌──────────────────────────┐
+│  Backend (Node.js)       │  ← runs on your laptop
+│  Express + Socket.IO     │
+│  MongoDB Atlas (cloud)   │
+└──────────┬───────────────┘
+           │  GET /api/stations, /readings
+           ▼
+┌──────────────────────────┐
+│  Mobile App (Expo RN)    │  ← runs on your phone
+│  Stations List → Detail  │
+│  AQI Gauge, Charts       │
+└──────────────────────────┘
 ```
 
-## 4. Prerequisites
+---
 
-- Node.js 18+ recommended
-- npm
-- Expo Go app on your phone (Android/iOS)
-- Phone and development machine on same Wi-Fi (for LAN mode)
+## Prerequisites
 
-## 5. Environment Setup
+| What | Why |
+|------|-----|
+| Node.js 18+ | Runs backend + Expo |
+| npm | Installs dependencies |
+| Expo Go app | On your phone (Android or iOS) |
+| Same Wi-Fi | Phone and laptop must be on the same network |
+| MongoDB Atlas | Already configured in `.env` |
 
-Create/update `.env`:
+---
+
+## Step 1: Install Dependencies
 
 ```bash
-EXPO_PUBLIC_API_BASE=http://<YOUR_LOCAL_IP>:3000
+cd /home/mylappy/Desktop/cnproject/project
+npm install
 ```
 
-Example:
+---
+
+## Step 2: Configure `.env`
+
+The `.env` file has two values:
+
+```bash
+EXPO_PUBLIC_API_BASE=http://YOUR_LAPTOP_IP:3000   # ← must match your LAN IP
+MONGO_URI=mongodb+srv://...                        # ← already configured
+```
+
+**Find your laptop's IP:**
+
+```bash
+hostname -I | awk '{print $1}'
+```
+
+If your IP is `192.168.1.14`, set:
 
 ```bash
 EXPO_PUBLIC_API_BASE=http://192.168.1.14:3000
 ```
 
-Important:
-- For phone testing, do not use `localhost`.
-- If your IP changes, update `.env` and restart Expo.
+> **Important:** Do NOT use `localhost` or `127.0.0.1` — your phone can't reach that.
 
-## 6. Install Dependencies
+---
 
-```bash
-npm install
-```
-
-## 7. Run the System (Recommended)
-
-### Terminal 1: Start backend stack
+## Step 3: Start the Backend (Terminal 1)
 
 ```bash
 ./start-full-stack.sh
 ```
 
-This launches:
-- MQTT broker (`backend/mqtt-broker.js`) in background
-- Main backend server (`backend/server.js`) in foreground
+Or manually:
 
-### Terminal 2: Start Expo for phone
+```bash
+node backend/server.js
+```
+
+You should see:
+
+```
+Connected to MongoDB
+Server running on http://0.0.0.0:3000
+```
+
+To verify it's working, open in a browser:
+
+```
+http://YOUR_IP:3000/api/health
+```
+
+Should return: `{"status":"ok","timestamp":"..."}`
+
+---
+
+## Step 4: Start the Mobile App (Terminal 2)
 
 ```bash
 npx expo start --tunnel
 ```
 
-Then:
-- Open Expo Go on phone
-- Scan QR code
+This shows a QR code in the terminal.
 
-## 8. App First-Run Flow
+**On your phone:**
+1. Open the **Expo Go** app
+2. Scan the QR code
+3. The app loads
 
-1. Register user in app.
-2. Login.
-3. Create a channel.
-4. Keep channel ID and write API key (used by simulator).
-5. Open dashboard and subscribe to channel data.
+---
 
-## 9. Start Sensor Simulator
+## Step 5: Send Test Data
 
-You can start simulator either from app UI controls or manually.
+Before the app shows anything, you need to send sensor data. The ESP8266 does this automatically, but you can test with `curl`:
 
-Manual command:
+### Option A: From Terminal
 
 ```bash
-CHANNEL_ID=<channel_id> \
-WRITE_API_KEY=<write_api_key> \
-SERVER_URL=http://<YOUR_LOCAL_IP>:3000 \
-node simulator/nodemcu.js
+# Send one reading
+curl -X POST http://YOUR_IP:3000/api/sensor-data \
+  -H "Content-Type: application/json" \
+  -d '{"stationId":"ESP8266_Room1","co2":450,"temperature":25.5,"humidity":60}'
+
+# Send another reading (different values)
+curl -X POST http://YOUR_IP:3000/api/sensor-data \
+  -H "Content-Type: application/json" \
+  -d '{"stationId":"ESP8266_Room1","co2":800,"temperature":28.3,"humidity":55}'
+
+# Add a second station
+curl -X POST http://YOUR_IP:3000/api/sensor-data \
+  -H "Content-Type: application/json" \
+  -d '{"stationId":"ESP8266_Outdoor","co2":350,"temperature":22,"humidity":65}'
 ```
 
-What simulator does:
-- Generates periodic realistic sensor data
-- Sends temperature/humidity/CO2 (+ optional pollutants)
-- Enables end-to-end testing without hardware
+### Option B: From Browser (if you have a REST client extension)
 
-## 10. Useful Scripts
+```
+POST http://YOUR_IP:3000/api/sensor-data
+Content-Type: application/json
 
-Status:
+{
+  "stationId": "ESP8266_Room1",
+  "co2": 450,
+  "temperature": 25.5,
+  "humidity": 60
+}
+```
+
+### Option C: Loop to simulate continuous data
 
 ```bash
-./scripts/status.sh
+for i in $(seq 1 20); do
+  CO2=$((300 + RANDOM % 1500))
+  TEMP=$((20 + RANDOM % 10))
+  HUM=$((40 + RANDOM % 40))
+  curl -s -X POST http://YOUR_IP:3000/api/sensor-data \
+    -H "Content-Type: application/json" \
+    -d "{\"stationId\":\"ESP8266_Room1\",\"co2\":$CO2,\"temperature\":$TEMP,\"humidity\":$HUM}"
+  echo " Reading $i sent (CO2=$CO2)"
+  sleep 2
+done
 ```
 
-Clean processes + local data:
+---
 
-```bash
-./scripts/clean.sh
+## What You'll See in the App
+
+### Stations List (Home Screen)
+
+- All registered stations shown as cards
+- Each card: station ID, AQI badge (colored), CO₂, Temperature, Humidity
+- Green dot = has recent data, Grey dot = stale
+- Pull down to refresh
+- Tap a card to see details
+
+### Station Details (tap a card)
+
+- **Header**: Station name, AQI status, last update time
+- **AQI Gauge**: Semi-circular SVG gauge (0–500)
+- **6 Metric Cards**: AQI, CO₂, CO, NO₂, Temperature, Humidity
+- **Pollutant Sub-Indices**: Individual AQI per pollutant with dominant indicator
+- **Historical Charts**: SVG line charts with time filters (Hour / Day / Week / Month)
+- **Min / Avg / Max / Current** statistics
+- Polls for new data every 5 seconds
+
+---
+
+## ESP8266 Setup
+
+Your ESP8266 code should send a POST request to:
+
+```
+http://YOUR_LAPTOP_IP:3000/api/sensor-data
 ```
 
-Guided fresh setup:
-
-```bash
-./scripts/fresh-start.sh
-```
-
-## 11. API and Realtime Interfaces
-
-Common backend endpoints:
-- `GET /api/health`
-- `POST /api/auth/register`
-- `POST /api/auth/login`
-- `POST /api/channels/create`
-- `GET /api/channels/user/:userId`
-- `POST /api/sensor-data`
-- `GET /api/channels/:channelId/readings`
-- `GET /api/channels/:channelId/latest`
-- `GET /api/websocket/stats`
-- `GET /api/mqtt/stats`
-
-WebSocket behavior:
-- Client joins room with `join-channel`
-- Server emits `newReading` on fresh data
-- Client can leave room using `leave-channel`
-
-## 12. Running on Physical Phone with Expo Go
-
-Checklist:
-- `.env` points to your machine LAN IP
-- Backend running on port `3000`
-- Expo running (`npx expo start --tunnel` recommended if LAN has restrictions)
-- Phone + laptop online and reachable
-
-If Expo opens but no data appears:
-- Confirm `EXPO_PUBLIC_API_BASE` is reachable from phone browser:
-  - `http://<YOUR_LOCAL_IP>:3000/api/health`
-- Ensure firewall allows inbound TCP `3000`
-- Restart Expo after `.env` changes
-- Verify backend logs for API requests
-
-## 13. Known Note About `npm run phone`
-
-`package.json` currently defines:
+With JSON body:
 
 ```json
-"phone": "./start-phone-testing.sh"
+{
+  "stationId": "ESP8266_Room1",
+  "co2": 450,
+  "temperature": 25.5,
+  "humidity": 60
+}
 ```
 
-But `start-phone-testing.sh` is not present in this repository.
+| Field | Type | Required | Notes |
+|-------|------|----------|-------|
+| `stationId` | String | Yes | Unique name for your device. Auto-creates on first POST. |
+| `co2` | Number | Yes | CO₂ concentration in ppm |
+| `temperature` | Number | Yes | Temperature in °C |
+| `humidity` | Number | Yes | Relative humidity in % |
+| `co` | Number | No | CO in ppm (default 0) |
+| `no2` | Number | No | NO₂ in ppm (default 0) |
 
-Use this instead:
-- `./start-full-stack.sh` (backend)
-- `npx expo start --tunnel` (mobile)
+The server calculates AQI automatically — the device doesn't need to.
 
-## 14. Tech Stack
+---
 
-- Expo + React Native + TypeScript
-- Expo Router
-- Express.js
-- Socket.IO
-- MQTT (`mqtt` + `aedes`)
-- AsyncStorage
+## API Endpoints
 
-## 15. Development Notes
+| Method | Route | Description |
+|--------|-------|-------------|
+| `GET` | `/api/health` | Health check |
+| `POST` | `/api/sensor-data` | Send sensor reading (auto-creates station) |
+| `GET` | `/api/stations` | List all stations with latest reading |
+| `GET` | `/api/stations/:stationId/latest` | Get latest reading for a station |
+| `GET` | `/api/stations/:stationId/readings?limit=50` | Get historical readings |
 
-- AQI logic is implemented server-side in `backend/server.js`.
-- Mobile app supports WebSocket mode with polling fallback behavior.
-- Data persists locally (JSON file) for development/testing.
+---
 
-## 16. License
+## Troubleshooting
 
-MIT
+### Mobile app shows "No Stations Yet"
+- You haven't sent any sensor data yet. Run the curl commands above.
+
+### Mobile app can't connect to backend
+- Make sure backend is running (`node backend/server.js`)
+- Verify `.env` has your laptop's LAN IP (not `localhost`)
+- Test from phone browser: `http://YOUR_IP:3000/api/health`
+- Check firewall allows inbound TCP port 3000
+- Phone and laptop must be on the same Wi-Fi network
+
+### `npm start` gives "command not found"
+- Use `npx expo start --tunnel` instead
+
+### Backend says "MongoDB connection error"
+- Check that `MONGO_URI` in `.env` is correct
+- Verify MongoDB Atlas cluster is running (not paused)
+- Check your IP is whitelisted in Atlas Network Access
+
+### Expo tunnel is slow
+- Use `npx expo start` (without `--tunnel`) if on same Wi-Fi
+- `--tunnel` is only needed if phone and laptop are on different networks
+
+### Restart everything fresh
+
+```bash
+# Kill all processes
+pkill -f "node.*server.js" 2>/dev/null
+pkill -f "expo start" 2>/dev/null
+fuser -k 3000/tcp 2>/dev/null
+
+# Restart backend
+node backend/server.js
+
+# In another terminal
+npx expo start --tunnel
+```
+
+---
+
+## Scripts
+
+| Script | What it does |
+|--------|-------------|
+| `./start-full-stack.sh` | Auto-detects IP, updates `.env`, starts backend |
+| `./scripts/status.sh` | Shows which processes are running |
+| `./scripts/clean.sh` | Kills all running processes |
+| `./scripts/fresh-start.sh` | Guided setup from scratch |
+
+---
+
+## Tech Stack
+
+- **Frontend**: Expo SDK 54, React Native, TypeScript, Expo Router
+- **Backend**: Node.js, Express, Socket.IO, Mongoose
+- **Database**: MongoDB Atlas
+- **Charts**: react-native-svg (custom polyline charts + arc gauges)
+- **AQI**: Server-side calculation based on pollutant breakpoints
+
+---
+
+## Project Structure
+
+```
+project/
+├── app/
+│   ├── _layout.tsx              # Root navigation (Stack)
+│   ├── (tabs)/
+│   │   ├── _layout.tsx          # Tab bar (Stations tab)
+│   │   └── index.tsx            # Stations List screen
+│   └── station/
+│       └── [id].tsx             # Station Details screen
+├── components/
+│   ├── historical-data-analysis.tsx   # Chart + time filters
+│   ├── parallax-scroll-view.tsx
+│   ├── themed-text.tsx
+│   └── themed-view.tsx
+├── utils/
+│   └── aqiCalculator.ts         # AQI sub-index logic
+├── backend/
+│   ├── server.js                # Express API + Socket.IO
+│   └── models/
+│       ├── Station.js           # Mongoose Station model
+│       └── Reading.js           # Mongoose Reading model
+├── .env                         # MONGO_URI + API_BASE
+├── start-full-stack.sh
+└── package.json
+```
