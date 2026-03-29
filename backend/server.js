@@ -768,7 +768,7 @@ server.listen(PORT, '0.0.0.0', () => {
   console.log('');
   console.log(`🌐 HTTP Server running on: http://0.0.0.0:${PORT}`);
   console.log(`🔌 WebSocket Server running on: ws://0.0.0.0:${PORT}`);
-  console.log(`📱 Mobile access: http://192.168.1.12:${PORT}`);
+  console.log(`📱 Mobile access: http://192.168.1.14:${PORT}`);
   console.log('');
   console.log('📊 API Endpoints:');
   console.log('');

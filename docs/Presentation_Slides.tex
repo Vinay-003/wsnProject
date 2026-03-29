@@ -1,0 +1,597 @@
+\documentclass[aspectratio=169]{beamer}
+\usepackage{graphicx}
+\usepackage{amsmath}
+\usepackage{amssymb} % Added for checkmarks and math symbols
+\usepackage{tikz}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{multicol}
+\usepackage{booktabs}
+
+% Theme
+\usetheme{Madrid}
+\usecolortheme{default}
+
+% Custom colors
+\definecolor{iotblue}{RGB}{51, 122, 183}
+\definecolor{mqttgreen}{RGB}{92, 184, 92}
+\definecolor{wsyellow}{RGB}{240, 173, 78}
+\definecolor{httpgray}{RGB}{119, 119, 119}
+
+\setbeamercolor{structure}{fg=iotblue}
+\setbeamercolor{alerted text}{fg=mqttgreen}
+
+% Title Information
+\title[IoT Air Quality Monitoring]{IoT Based Design of Air Quality Monitoring System Web Server for Android Platform}
+
+% Formatted authors for better display
+\author[Vinay et al.]{Vinay Saini (202351157) \and Saurabh Singh Rathore (202351138) \and Vaibhav Sharma (202351154) \and Devyash Saini (202351030) \and Deepanshu (202351025)}
+
+\institute[IIIT Vadodara]{Indian Institute of Information Technology, Vadodara \\ Department of Computer Science}
+\date{\today}
+
+\begin{document}
+
+% ============================================
+% SLIDE 1: Title Slide
+% ============================================
+\begin{frame}
+\titlepage
+\begin{center}
+\vspace{-0.5cm}
+{\large Real-Time Sensor Data Transmission Protocol Comparison}
+\end{center}
+\end{frame}
+
+% ============================================
+% SLIDE 2: System Architecture
+% ============================================
+\begin{frame}{System Architecture Overview}
+
+\begin{block}{Project Overview}
+\textbf{Objective:} Comparative analysis of communication protocols for IoT sensor networks
+\begin{itemize}
+    \item Three protocols evaluated: HTTP, WebSocket, MQTT
+    \item Focus: Real-time air quality monitoring with 5 environmental sensors
+    \item Goal: Optimize latency, bandwidth, and reliability for resource-constrained devices
+\end{itemize}
+\end{block}
+
+\vspace{0.3cm}
+
+\begin{center}
+\textbf{Four-Layer Hybrid Architecture}
+\end{center}
+
+\vspace{0.3cm}
+
+\begin{center}
+% Insert your system architecture diagram here
+% Uncomment and replace with your actual image file:
+% \includegraphics[width=0.85\textwidth]{system_architecture_diagram.png}
+
+% Temporary placeholder (remove when adding real diagram):
+\framebox[12cm][c]{
+  \begin{minipage}{11cm}
+    \centering
+    \textcolor{gray}{\textbf{System Architecture Diagram}}\\[0.3cm]
+    \textcolor{gray}{Replace this with:}\\
+    \textcolor{gray}{\texttt{\textbackslash includegraphics[width=0.85\textbackslash textwidth]\{system\_architecture\_diagram.png\}}}
+  \end{minipage}
+}
+\end{center}
+
+\vspace{0.5cm}
+
+\begin{center}
+\small
+\textbf{Key Components:} Simulator (5 Sensors) $\to$ MQTT Broker (Ports 1883/8883) $\to$ Backend (Node.js + Express + Socket.IO) $\to$ Mobile App (React Native)
+\end{center}
+
+\vspace{0.3cm}
+
+\begin{itemize}
+    \item \textbf{Layer 1:} NodeMCU ESP8266 Simulator with CO$_2$, CO, NO$_2$, Temperature, Humidity
+    \item \textbf{Layer 2:} MQTT Broker (Aedes) for pub/sub message routing
+    \item \textbf{Layer 3:} Backend Server with API, WebSocket, MQTT Subscriber, AQI Calculator
+    \item \textbf{Layer 4:} React Native mobile app with protocol selector (HTTP/WebSocket/MQTT)
+\end{itemize}
+\end{frame}
+
+% ============================================
+% SLIDE 3: Application Demo
+% ============================================
+\begin{frame}{System Components \& Channel Setup}
+\begin{columns}[c]
+\column{0.5\textwidth}
+\begin{block}{Backend Services}
+\begin{itemize}
+    \item[\checkmark] \textbf{MQTT Broker}
+    \begin{itemize}
+        \item Ports: 1883, 8883
+    \end{itemize}
+    \item[\checkmark] \textbf{Express Server}
+    \begin{itemize}
+        \item Port: 3000
+        \item REST API + WebSocket
+    \end{itemize}
+    \item[\checkmark] \textbf{Mobile App}
+    \begin{itemize}
+        \item React Native
+    \end{itemize}
+\end{itemize}
+\end{block}
+
+\column{0.5\textwidth}
+\begin{block}{Channel Authentication}
+\begin{itemize}
+    \item Create new monitoring channel
+    \item System generates:
+    \begin{itemize}
+        \item \textbf{Channel ID}
+        \item \textbf{Write API Key}
+    \end{itemize}
+    \item Standard IoT auth pattern
+    \item Secure data transmission
+\end{itemize}
+\end{block}
+
+\vspace{0.5cm}
+\begin{center}
+\textit{Mobile App Screenshot:\\Channel Creation Interface}
+\end{center}
+\end{columns}
+\end{frame}
+
+% ============================================
+% SLIDE 4: Two-Layer Architecture Explained
+% ============================================
+\begin{frame}{Two-Layer Communication Architecture}
+\begin{center}
+\textbf{Independent Protocol Layers}
+\end{center}
+
+\vspace{0.3cm}
+
+\begin{columns}[c]
+\column{0.5\textwidth}
+\begin{block}{Layer 1: Simulator $\to$ Backend}
+\textbf{4 Protocol Options:}
+\begin{itemize}
+    \item \textcolor{httpgray}{\textbf{HTTP Original}} (548 bytes)
+    \begin{itemize}
+        \item POST /api/sensor-data
+        \item Traditional REST API
+    \end{itemize}
+    \item \textcolor{mqttgreen}{\textbf{MQTT QoS 0}} (171 bytes)
+    \begin{itemize}
+        \item Fire \& forget
+    \end{itemize}
+    \item \textcolor{mqttgreen}{\textbf{MQTT QoS 1 $\bigstar$}} (171 bytes)
+    \begin{itemize}
+        \item At least once (ACK)
+        \item \textbf{Recommended}
+    \end{itemize}
+    \item \textcolor{mqttgreen}{\textbf{MQTT QoS 2}} (171 bytes)
+    \begin{itemize}
+        \item Exactly once (2-phase)
+    \end{itemize}
+\end{itemize}
+\end{block}
+
+\column{0.5\textwidth}
+\begin{block}{Layer 2: Backend $\to$ Mobile Client}
+\textbf{2 Communication Modes:}
+\begin{itemize}
+    \item \textcolor{httpgray}{\textbf{HTTP Polling Mode}}
+    \begin{itemize}
+        \item Polls every 5 seconds
+        \item Latency: $\sim$2500ms
+        \item No metrics displayed
+        \item Simple implementation
+    \end{itemize}
+    \item \textcolor{wsyellow}{\textbf{WebSocket Mode}}
+    \begin{itemize}
+        \item Real-time server push
+        \item Latency: 60-130ms
+        \item Live metrics dashboard
+        \item Persistent connection
+    \end{itemize}
+\end{itemize}
+\end{block}
+
+\vspace{0.3cm}
+\begin{center}
+\textbf{Toggle client mode without stopping simulator!}
+\end{center}
+\end{columns}
+
+\vspace{0.3cm}
+\begin{exampleblock}{Optimal Combination}
+\textbf{MQTT QoS 1} (Simulator $\to$ Backend) + \textbf{WebSocket} (Backend $\to$ Mobile) = Best performance
+\end{exampleblock}
+\end{frame}
+
+% ============================================
+% SLIDE 5: Client Mode Comparison
+% ============================================
+\begin{frame}{Client Communication Mode: HTTP Polling vs WebSocket}
+\begin{columns}[c]
+\column{0.5\textwidth}
+\begin{block}{HTTP Polling Mode}
+\begin{itemize}
+    \item \textcolor{httpgray}{\textbf{Request every 5 seconds}}
+    \item GET /api/channels/:id/data
+    \item Latency: $\sim$2500ms (5s interval)
+    \item Simple stateless requests
+    \item \textbf{No metrics displayed}
+\end{itemize}
+\end{block}
+
+\begin{alertblock}{Disadvantages}
+\begin{itemize}
+    \item Wastes bandwidth (polls even if no new data)
+    \item High latency from polling interval
+    \item Server load from constant requests
+    \item No real-time feedback
+\end{itemize}
+\end{alertblock}
+
+\column{0.5\textwidth}
+\begin{block}{WebSocket Mode}
+\begin{itemize}
+    \item \textcolor{wsyellow}{\textbf{Persistent Connection}}
+    \item Server push (Socket.IO)
+    \item Latency: \textbf{60-130ms}
+    \item Bidirectional real-time
+    \item \textbf{Live metrics dashboard}
+\end{itemize}
+\end{block}
+
+\begin{exampleblock}{Advantages}
+\begin{itemize}
+    \item Instant data flow (no polling delay)
+    \item Efficient for real-time dashboards
+    \item Shows: Latency | Messages | Data size
+    \item 99.2\% reliability
+\end{itemize}
+\end{exampleblock}
+\end{columns}
+
+\vspace{0.3cm}
+\begin{center}
+\begin{tikzpicture}[scale=0.7]
+% HTTP Polling bar
+\fill[httpgray] (0,0) rectangle (5,0.7);
+\node[white] at (2.5,0.35) {\small HTTP Poll: 2500ms};
+
+% WebSocket bar
+\fill[wsyellow] (0,1) rectangle (0.3,1.7);
+\node[right] at (0.4,1.35) {\small WebSocket: 60-130ms};
+
+% Arrow showing improvement
+\draw[->,ultra thick,mqttgreen] (2.5,-0.3) -- (0.4,-0.3);
+\node[below] at (1.5,-0.5) {\textbf{47$\times$ faster}};
+\end{tikzpicture}
+\end{center}
+
+\vspace{0.2cm}
+\begin{center}
+\textit{Toggle between modes without restarting simulator!}
+\end{center}
+\end{frame}
+
+% ============================================
+% SLIDE 6: Simulator Protocol Comparison
+% ============================================
+\begin{frame}{Simulator Protocol: HTTP Original vs MQTT QoS 1}
+\begin{columns}[c]
+\column{0.5\textwidth}
+\begin{block}{HTTP Original}
+\begin{itemize}
+    \item \textcolor{httpgray}{\textbf{POST /api/sensor-data}}
+    \item Traditional REST API
+    \item JSON payload: 548 bytes
+    \item Simple implementation
+    \item 100\% reliability
+    \item Firewall-friendly
+\end{itemize}
+\end{block}
+
+\begin{alertblock}{Disadvantages}
+\begin{itemize}
+    \item Large message overhead
+    \item No built-in QoS levels
+    \item Higher bandwidth usage
+    \item Not optimized for IoT
+\end{itemize}
+\end{alertblock}
+
+\column{0.5\textwidth}
+\begin{block}{MQTT QoS 1 $\bigstar$}
+\begin{itemize}
+    \item \textcolor{mqttgreen}{\textbf{Publish-Subscribe Model}}
+    \item Lightweight binary protocol
+    \item MQTT payload: 171 bytes
+    \item Designed for IoT devices
+    \item \textbf{At least once delivery}
+    \item Publish acknowledgments (PUBACK)
+\end{itemize}
+\end{block}
+
+\begin{exampleblock}{Key Advantages}
+\begin{itemize}
+    \item \textbf{69\% bandwidth reduction}
+    \item More stable latency ($\sim$53ms)
+    \item Optimal for battery-powered sensors
+    \item Low-bandwidth network friendly
+\end{itemize}
+\end{exampleblock}
+\end{columns}
+
+\vspace{0.3cm}
+\begin{center}
+\begin{tikzpicture}[scale=0.8]
+% Bandwidth comparison
+\fill[httpgray] (0,0) rectangle (5.48,0.8);
+\node at (2.74,0.4) {\textcolor{white}{\textbf{HTTP: 548 bytes}}};
+
+\fill[mqttgreen] (0,1.2) rectangle (1.71,2.0);
+\node[right] at (1.8,1.6) {\textbf{MQTT: 171 bytes}};
+
+% Arrow
+\draw[->,ultra thick,mqttgreen] (2.74,0.9) -- (1.71,1.1);
+\node[right] at (3,1.0) {\Large \textbf{69\% reduction}};
+\end{tikzpicture}
+\end{center}
+
+\vspace{0.2cm}
+\begin{center}
+\textit{Both can use WebSocket mode for client communication!}
+\end{center}
+\end{frame}
+
+% ============================================
+% SLIDE 7: Performance Comparison Table
+% ============================================
+\begin{frame}{Performance Comparison: 48-Hour Test Results}
+\begin{center}
+\textbf{34,560 Sensor Readings | Two-Layer Architecture Tested}
+\end{center}
+
+\vspace{0.3cm}
+
+\begin{table}[h]
+\centering
+\small
+\textbf{Layer 1: Simulator $\to$ Backend}
+\begin{tabular}{lccc}
+\toprule
+\textbf{Protocol} & \textbf{Bandwidth} & \textbf{Reliability} & \textbf{Use Case} \\
+\midrule
+\textcolor{httpgray}{\textbf{HTTP Original}} & 548 bytes & 100\% & Simple REST API \\
+\textcolor{mqttgreen}{\textbf{MQTT QoS 0}} & 171 bytes & Variable & Fire \& forget \\
+\textcolor{mqttgreen}{\textbf{MQTT QoS 1 $\bigstar$}} & \textbf{171 bytes} & \textbf{100\%} & \textbf{Recommended} \\
+\textcolor{mqttgreen}{\textbf{MQTT QoS 2}} & 171 bytes & 100\% & Exactly once \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\vspace{0.3cm}
+
+\begin{table}[h]
+\centering
+\small
+\textbf{Layer 2: Backend $\to$ Mobile Client}
+\begin{tabular}{lcccc}
+\toprule
+\textbf{Mode} & \textbf{Latency} & \textbf{Metrics} & \textbf{Connection} & \textbf{Use Case} \\
+\midrule
+\textcolor{httpgray}{\textbf{HTTP Polling}} & 2498ms & None & Stateless & Simple apps \\
+& (5s interval) & & & \\
+\textcolor{wsyellow}{\textbf{WebSocket}} & \textbf{60-130ms} & \textbf{Live} & Persistent & Real-time \\
+& \textbf{(push)} & & & dashboards \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\vspace{0.3cm}
+
+\begin{exampleblock}{Optimal Hybrid Architecture}
+\begin{itemize}
+    \item \textbf{Simulator $\to$ Backend:} MQTT QoS 1 (171 bytes, 69\% savings, guaranteed delivery)
+    \item \textbf{Backend $\to$ Mobile:} WebSocket (60-130ms, real-time push, live metrics)
+    \item \textbf{Fallback:} HTTP Original + HTTP Polling (firewall-friendly, simple)
+\end{itemize}
+\end{exampleblock}
+\end{frame}
+
+% ============================================
+% SLIDE 8: Technical Innovations
+% ============================================
+\begin{frame}{Key Technical Innovations}
+\begin{columns}[T]
+\column{0.33\textwidth}
+\begin{block}{Server Timestamping}
+\begin{itemize}
+    \item \texttt{serverTransmitTime}
+    \item Eliminates clock skew
+    \item Accurate latency measurement
+    \item Distributed system sync
+\end{itemize}
+\end{block}
+
+\vspace{0.3cm}
+\begin{center}
+\small
+\begin{tikzpicture}
+\node[draw,rectangle,fill=blue!20] (client) at (0,0) {Client};
+\node[draw,rectangle,fill=green!20] (server) at (3,0) {Server};
+\draw[->,thick] (client) -- node[above] {\tiny $t_1$} (server);
+\draw[->,thick] (server) -- node[below] {\tiny $t_2$} (client);
+\end{tikzpicture}
+\end{center}
+
+\column{0.34\textwidth}
+\begin{block}{EPA AQI Calculation}
+\begin{itemize}
+    \item EPA-compliant algorithm
+    \item Recursive linear interpolation
+    \item 6 AQI categories
+    \item Real-time classification
+\end{itemize}
+\end{block}
+
+\vspace{0.3cm}
+\small
+\begin{equation*}
+\text{AQI} = \frac{I_{high} - I_{low}}{C_{high} - C_{low}}(C - C_{low}) + I_{low}
+\end{equation*}
+
+\column{0.33\textwidth}
+\begin{block}{QoS Levels}
+\begin{itemize}
+    \item \textbf{QoS 0:} Fire \& forget
+    \item \textbf{QoS 1:} At least once
+    \item \textbf{QoS 2:} Exactly once
+    \item Comprehensive evaluation
+\end{itemize}
+\end{block}
+
+\vspace{0.3cm}
+\begin{center}
+\small
+\begin{tabular}{cc}
+\toprule
+\textbf{QoS} & \textbf{Latency} \\
+\midrule
+0 & 45ms \\
+1 & \textbf{53ms} \\
+2 & 67ms \\
+\bottomrule
+\end{tabular}
+\end{center}
+\end{columns}
+
+\vspace{0.5cm}
+\begin{center}
+\textit{Software simulator enables reproducible experiments without physical hardware}
+\end{center}
+\end{frame}
+
+% ============================================
+% SLIDE 9: Results Summary
+% ============================================
+\begin{frame}{Results \& Conclusion}
+\begin{center}
+{\Huge \textcolor{mqttgreen}{\textbf{Optimal: MQTT QoS 1 + WebSocket $\bigstar$}}}
+\end{center}
+
+\vspace{0.3cm}
+
+\begin{columns}[c]
+\column{0.5\textwidth}
+\begin{exampleblock}{Layer 1: Simulator $\to$ Backend}
+\textbf{MQTT QoS 1 Winner:}
+\begin{itemize}
+    \item \textbf{69\% bandwidth reduction} (171 vs 548 bytes)
+    \item \textbf{100\% delivery guarantee} with ACK
+    \item More stable latency ($\sim$53ms)
+    \item Optimal for battery-powered IoT
+    \item Low-bandwidth network friendly
+\end{itemize}
+\end{exampleblock}
+
+\column{0.5\textwidth}
+\begin{exampleblock}{Layer 2: Backend $\to$ Mobile}
+\textbf{WebSocket Winner:}
+\begin{itemize}
+    \item \textbf{47$\times$ faster} than HTTP Polling (2498ms vs 53ms)
+    \item Real-time server push (60-130ms)
+    \item Live performance metrics
+    \item Efficient for dashboards
+    \item 99.2\% reliability
+\end{itemize}
+\end{exampleblock}
+\end{columns}
+
+\vspace{0.3cm}
+
+\begin{block}{Project Deliverables}
+\begin{itemize}
+    \item Complete source code (Node.js, React Native, MQTT, WebSocket)
+    \item Mobile app with protocol selector \& mode toggle
+    \item IEEE conference paper with 48-hour performance analysis
+    \item NodeMCU ESP8266 software simulator (5 sensors)
+    \item Performance benchmarks: 34,560 readings tested
+\end{itemize}
+\end{block}
+
+\vspace{0.3cm}
+
+\begin{center}
+\begin{tikzpicture}
+\node[draw,rectangle,rounded corners,fill=mqttgreen!20,text width=10cm,align=center] {
+\textbf{Hybrid Architecture:} MQTT QoS 1 for IoT devices + WebSocket for mobile clients\\
+\textit{HTTP as fallback for firewall-restricted environments}
+};
+\end{tikzpicture}
+\end{center}
+\end{frame}
+
+% ============================================
+% SLIDE 10: Contact & References
+% ============================================
+\begin{frame}{Contact \& Project Information}
+\begin{center}
+{\Large \textbf{IoT Air Quality Monitoring System}}
+\end{center}
+
+\vspace{0.5cm}
+
+\begin{columns}[c]
+\column{0.5\textwidth}
+\begin{block}{Author Information}
+\begin{itemize}
+    \item \textbf{Name:} Vinay Saini
+    \item \textbf{University:} IIIT Vadodara
+    \item \textbf{Department:} Computer Science
+    \item \textbf{Email:} vinay.saini@iiitvadodara.ac.in
+\end{itemize}
+\end{block}
+
+\begin{block}{Technologies Used}
+\begin{itemize}
+    \item Node.js, Express, Socket.IO
+    \item React Native, Expo
+    \item Aedes MQTT Broker
+    \item ESP8266 Simulator
+\end{itemize}
+\end{block}
+
+\column{0.5\textwidth}
+\begin{block}{Repository \& Resources}
+\begin{itemize}
+    \item \textbf{GitHub:} github.com/Vinay-003/cnproject
+    \item \textbf{Paper:} IEEE Conference on Computer Networks
+    \item \textbf{Demo Video:} [YouTube Link]
+    \item \textbf{Documentation:} Full README
+\end{itemize}
+\end{block}
+
+\vspace{0.5cm}
+\begin{center}
+\Large{\textbf{$\bigstar$ Star the repo if this helped you!}}
+\end{center}
+\end{columns}
+
+\vspace{0.5cm}
+
+\begin{center}
+\textit{Thank you for your attention!}\\
+\vspace{0.2cm}
+\textbf{Questions?}
+\end{center}
+\end{frame}
+
+\end{document}

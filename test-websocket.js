@@ -6,7 +6,7 @@
 
 const io = require('socket.io-client');
 
-const API_URL = 'http://192.168.1.12:3000';
+const API_URL = 'http://192.168.1.14:3000';
 const TEST_CHANNEL_ID = 'test_channel_123';
 
 console.log('╔════════════════════════════════════════════════════════╗');

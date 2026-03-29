@@ -1,165 +1,227 @@
-# 🌬️ IoT-Based Air Quality Monitoring System
+# IoT Air Quality Monitoring System
 
-A React Native application for real-time monitoring and visualization of air quality and environmental data from IoT sensors.
+Full-stack IoT air-quality platform with:
+- Expo React Native mobile app
+- Node.js backend (REST + WebSocket)
+- MQTT broker/subscriber pipeline
+- NodeMCU sensor simulator
 
-## 🚀 **FRESH START** (Recommended)
+This project lets you create channels, stream sensor readings (CO2, temperature, humidity), compute AQI, and view live + historical metrics on mobile.
 
-**Want to start completely fresh? Run this:**
+## 1. What This Project Does
+
+The system simulates a real IoT monitoring architecture:
+- A simulated NodeMCU device publishes sensor readings.
+- Backend validates channel/API keys and stores readings.
+- AQI is calculated from pollutant values.
+- WebSocket pushes new readings to subscribed mobile clients in real time.
+- Mobile app visualizes current conditions and trends.
+
+## 2. Architecture Overview
+
+Main components:
+- Mobile app: `app/`, `components/`, `hooks/`
+- API server: `backend/server.js`
+- MQTT broker: `backend/mqtt-broker.js`
+- MQTT subscriber bridge: `backend/mqtt-subscriber.js`
+- Data layer: `backend/database.js` (JSON-backed local storage)
+- Simulator: `simulator/nodemcu.js`
+
+Data paths:
+- HTTP ingestion path:
+  1. Simulator -> `POST /api/sensor-data`
+  2. Server validates write key, computes AQI, stores reading
+  3. Server emits `newReading` via Socket.IO to channel room
+- MQTT ingestion path:
+  1. Simulator publishes to `sensors/<channelId>/readings`
+  2. MQTT subscriber receives + parses payload
+  3. Stores reading + forwards to WebSocket clients
+
+## 3. Repository Structure
+
+```text
+project/
+├── app/                        # Expo Router screens (login/register/tabs)
+├── components/                 # UI and chart/gauge components
+├── hooks/                      # Custom hooks (including WebSocket hook)
+├── backend/
+│   ├── server.js               # REST API + Socket.IO + simulator control
+│   ├── mqtt-broker.js          # Local MQTT broker (Aedes)
+│   ├── mqtt-subscriber.js      # MQTT -> DB -> WebSocket bridge
+│   └── database.js             # Local JSON persistence
+├── simulator/
+│   ├── nodemcu.js              # Device simulator (HTTP/MQTT payload sender)
+│   └── setup.js
+├── scripts/
+│   ├── fresh-start.sh          # Guided reset + setup helper
+│   ├── status.sh               # Running-process check
+│   └── clean.sh                # Stop services + clean data
+├── start-full-stack.sh         # Starts MQTT broker + backend server
+└── .env                        # Mobile API base URL
+```
+
+## 4. Prerequisites
+
+- Node.js 18+ recommended
+- npm
+- Expo Go app on your phone (Android/iOS)
+- Phone and development machine on same Wi-Fi (for LAN mode)
+
+## 5. Environment Setup
+
+Create/update `.env`:
+
 ```bash
-cd /home/mylappy/Desktop/cnproject/project
-./scripts/fresh-start.sh
+EXPO_PUBLIC_API_BASE=http://<YOUR_LOCAL_IP>:3000
 ```
 
-Or see **[FRESH_START.md](./FRESH_START.md)** for detailed manual steps.
+Example:
 
-**Useful Commands:**
-- `./scripts/status.sh` - Check what's running
-- `./scripts/clean.sh` - Stop all processes & clean database
-- `./scripts/fresh-start.sh` - Complete fresh start with guide
-
----
-
-## 📱 Overview
-
-This air quality monitor is a cross-platform mobile application built with React Native and Expo that provides real-time monitoring of air quality metrics. The app displays current readings and historical trends for:
-
-- **Air Quality Index (AQI)** - Calculated from sensor readings
-- **CO₂ levels** (ppm) - Carbon dioxide concentration
-- **Temperature** (°C) - Ambient temperature
-- **Humidity** (%) - Relative humidity
-
-## ✨ What Makes This Special
-
-- **Scientific AQI Calculation**: Not just random numbers! AQI is calculated based on actual sensor readings using a weighted formula
-- **Realistic Sensor Simulation**: Gradual, natural changes that mimic real IoT sensor behavior
-- **Real-time Updates**: Auto-refreshes every 15 seconds
-- **Beautiful Visualizations**: Interactive charts, gauges, and color-coded status indicators
-
-## Features
-
-- Real-time data visualization with automatic polling
-- AQI status indicators with color coding
-- Interactive gauge visualization
-- Historical trend charts for all metrics
-- Responsive design with light/dark mode support
-- Pull-to-refresh functionality
-
-## Technical Implementation
-
-The application is built using:
-
-- React Native / Expo
-- TypeScript
-- File-based routing
-- SVG-based data visualizations
-- Parallel scroll views with parallax effects
-
-## Project Structure
-
-```
-WeatherMonitor/
-├── app/
-│   ├── (tabs)/
-│   │   ├── index.tsx      # Home screen with main dashboard
-│   │   ├── explore.tsx    # Exploration/info screen
-│   │   └── _layout.tsx    # Tab navigation configuration
-│   ├── _layout.tsx        # Root layout with theme provider
-│   └── modal.tsx          # Modal screen component
-├── components/
-│   ├── themed-text.tsx
-│   ├── themed-view.tsx
-│   ├── parallax-scroll-view.tsx
-│   └── ...
-└── ...
-```
-
-## Data Flow
-
-1. The app fetches air quality data from a configurable API endpoint
-2. Data is polled at regular intervals (default: 15 seconds)
-3. The UI updates in real-time with new readings
-4. Historical data is stored and displayed as trend lines
-
-## 🚀 Quick Start - Test on Your Phone
-
-### Prerequisites
-1. **On your phone**: Install **Expo Go** app from Play Store/App Store
-2. **Network**: Ensure phone and computer are on the **same WiFi network**
-
-### One-Command Start
 ```bash
-npm run phone
+EXPO_PUBLIC_API_BASE=http://192.168.1.14:3000
 ```
 
-This will:
-- ✅ Start the backend API server with realistic sensor simulation
-- ✅ Launch Expo with tunnel mode
-- ✅ Display a QR code to scan with Expo Go
+Important:
+- For phone testing, do not use `localhost`.
+- If your IP changes, update `.env` and restart Expo.
 
-### Manual Start (Alternative)
+## 6. Install Dependencies
+
 ```bash
-# Terminal 1 - Start backend
-npm run start:api
+npm install
+```
 
-# Terminal 2 - Start Expo
+## 7. Run the System (Recommended)
+
+### Terminal 1: Start backend stack
+
+```bash
+./start-full-stack.sh
+```
+
+This launches:
+- MQTT broker (`backend/mqtt-broker.js`) in background
+- Main backend server (`backend/server.js`) in foreground
+
+### Terminal 2: Start Expo for phone
+
+```bash
 npx expo start --tunnel
 ```
 
-Then scan the QR code with Expo Go on your phone!
+Then:
+- Open Expo Go on phone
+- Scan QR code
 
-## 📖 Detailed Setup
+## 8. App First-Run Flow
 
-1. Clone the repository
-2. Install dependencies: `npm install`
-3. Start development: `npm run phone`
-4. Scan QR code with Expo Go app on your phone
+1. Register user in app.
+2. Login.
+3. Create a channel.
+4. Keep channel ID and write API key (used by simulator).
+5. Open dashboard and subscribe to channel data.
 
-See [PHONE_TESTING.md](PHONE_TESTING.md) for detailed instructions.
+## 9. Start Sensor Simulator
 
-## 🔌 Starting the NodeMCU Simulator
+You can start simulator either from app UI controls or manually.
 
-### Quick Method (Easiest!)
-1. Open the app on your phone
-2. Navigate to **Home** tab
-3. Tap the **⋮** (three dots) menu on any channel card
-4. Choose **"🚀 Copy Simulator Command"**
-5. Open a terminal on your computer
-6. Navigate to project: `cd /path/to/cnproject/project`
-7. Paste and run the command!
+Manual command:
 
-### Manual Method
-In a new terminal, run:
 ```bash
-CHANNEL_ID=your_channel_id \
-WRITE_API_KEY=your_write_api_key \
-SERVER_URL=http://192.168.1.12:3000 \
+CHANNEL_ID=<channel_id> \
+WRITE_API_KEY=<write_api_key> \
+SERVER_URL=http://<YOUR_LOCAL_IP>:3000 \
 node simulator/nodemcu.js
 ```
 
-**Note**: Replace `your_channel_id` and `your_write_api_key` with values from your channel (available in the app's channel info).
+What simulator does:
+- Generates periodic realistic sensor data
+- Sends temperature/humidity/CO2 (+ optional pollutants)
+- Enables end-to-end testing without hardware
 
-### What the Simulator Does
-- 📊 Generates realistic sensor data every 15 seconds
-- 🌡️ Temperature: 15-35°C with gradual changes
-- 💧 Humidity: 30-80% with gradual changes
-- ☁️ CO₂: 350-2000 ppm with realistic patterns
-- 🌤️ AQI: Calculated from sensor readings (0-500 scale)
+## 10. Useful Scripts
 
-The simulator runs continuously until you press Ctrl+C to stop it.
+Status:
 
-## Environment Configuration
+```bash
+./scripts/status.sh
+```
 
-The application uses environment variables for configuration:
+Clean processes + local data:
 
-- `EXPO_PUBLIC_API_BASE`: Base URL for the API (defaults to http://localhost:3000)
+```bash
+./scripts/clean.sh
+```
 
-## Future Improvements
+Guided fresh setup:
 
-- Add location-based monitoring
-- Implement push notifications for unhealthy air quality alerts
-- Add customizable thresholds and alert settings
-- Expand historical data analysis
+```bash
+./scripts/fresh-start.sh
+```
 
-## License
+## 11. API and Realtime Interfaces
 
-[MIT License]
+Common backend endpoints:
+- `GET /api/health`
+- `POST /api/auth/register`
+- `POST /api/auth/login`
+- `POST /api/channels/create`
+- `GET /api/channels/user/:userId`
+- `POST /api/sensor-data`
+- `GET /api/channels/:channelId/readings`
+- `GET /api/channels/:channelId/latest`
+- `GET /api/websocket/stats`
+- `GET /api/mqtt/stats`
+
+WebSocket behavior:
+- Client joins room with `join-channel`
+- Server emits `newReading` on fresh data
+- Client can leave room using `leave-channel`
+
+## 12. Running on Physical Phone with Expo Go
+
+Checklist:
+- `.env` points to your machine LAN IP
+- Backend running on port `3000`
+- Expo running (`npx expo start --tunnel` recommended if LAN has restrictions)
+- Phone + laptop online and reachable
+
+If Expo opens but no data appears:
+- Confirm `EXPO_PUBLIC_API_BASE` is reachable from phone browser:
+  - `http://<YOUR_LOCAL_IP>:3000/api/health`
+- Ensure firewall allows inbound TCP `3000`
+- Restart Expo after `.env` changes
+- Verify backend logs for API requests
+
+## 13. Known Note About `npm run phone`
+
+`package.json` currently defines:
+
+```json
+"phone": "./start-phone-testing.sh"
+```
+
+But `start-phone-testing.sh` is not present in this repository.
+
+Use this instead:
+- `./start-full-stack.sh` (backend)
+- `npx expo start --tunnel` (mobile)
+
+## 14. Tech Stack
+
+- Expo + React Native + TypeScript
+- Expo Router
+- Express.js
+- Socket.IO
+- MQTT (`mqtt` + `aedes`)
+- AsyncStorage
+
+## 15. Development Notes
+
+- AQI logic is implemented server-side in `backend/server.js`.
+- Mobile app supports WebSocket mode with polling fallback behavior.
+- Data persists locally (JSON file) for development/testing.
+
+## 16. License
+
+MIT

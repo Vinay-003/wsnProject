@@ -145,7 +145,7 @@ mqttServer.listen(MQTT_PORT, () => {
   console.log('');
   console.log(`🌐 MQTT Broker running on:`);
   console.log(`   TCP: mqtt://0.0.0.0:${MQTT_PORT}`);
-  console.log(`   Mobile: mqtt://192.168.1.12:${MQTT_PORT}`);
+  console.log(`   Mobile: mqtt://192.168.1.14:${MQTT_PORT}`);
   console.log('');
   console.log('📋 Supported Features:');
   console.log('   - MQTT v3.1.1 and v5.0');

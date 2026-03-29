@@ -14,11 +14,11 @@ const mqtt = require('mqtt');
 // ============================================
 
 const CONFIG = {
-  SERVER_URL: process.env.SERVER_URL || 'http://192.168.1.12:3000',
-  MQTT_BROKER_URL: process.env.MQTT_BROKER_URL || 'mqtt://192.168.1.12:1883',
+  SERVER_URL: process.env.SERVER_URL || 'http://192.168.1.14:3000',
+  MQTT_BROKER_URL: process.env.MQTT_BROKER_URL || 'mqtt://192.168.1.14:1883',
   CHANNEL_ID: process.env.CHANNEL_ID || null,
   WRITE_API_KEY: process.env.WRITE_API_KEY || null,
-  SEND_INTERVAL: 10000, // 10 seconds (matches paper's real-time requirement)
+  SEND_INTERVAL: 15000, // 15 seconds (matches IEEE report: "simulator reads sensors every 15s")
   SENSOR_TYPE: 'MQ135_DHT11', // As per Fig 1
   USE_MQTT: process.env.USE_MQTT === 'true' || false, // Toggle between HTTP and MQTT
   MQTT_QOS: parseInt(process.env.MQTT_QOS || '1'), // QoS level: 0, 1, or 2
@@ -135,8 +135,8 @@ function readHIH4030_Humidity() {
   // Apply changes
   sensorState.humidity += randomDrift + timePattern * 0.05;
   
-  // Clamp to operating range (50-80%)
-  sensorState.humidity = Math.max(30, Math.min(80, sensorState.humidity));
+  // Clamp to realistic indoor humidity range (35-70% as per IEEE report)
+  sensorState.humidity = Math.max(35, Math.min(70, sensorState.humidity));
   
   return Math.round(sensorState.humidity * 10) / 10; // 0.1% precision
 }

@@ -24,7 +24,7 @@ interface Reading {
 }
 
 // --- Config ---
-const POLL_INTERVAL_MS = 15_000; // 15s
+const POLL_INTERVAL_MS = 5_000; // 5s polling (matches IEEE report: ~2500ms avg latency)
 const HISTORY_LIMIT = 50; // show last 50 points
 const API_BASE = process.env.EXPO_PUBLIC_API_BASE || 'http://localhost:3000';
 const API_ENDPOINT = `${API_BASE}/api/air-quality/latest?limit=${HISTORY_LIMIT}`; // Expect array newest->oldest or oldest->newest (we'll normalize)
@@ -215,8 +215,8 @@ export default function HomeScreen() {
     mqttQos: 0 | 1 | 2 = 1
   ) => {
     try {
-      const serverUrl = API_BASE.replace('localhost', '192.168.1.12');
-      const mqttBrokerUrl = 'mqtt://192.168.1.12:1883';
+      const serverUrl = API_BASE.replace('localhost', '192.168.1.14');
+      const mqttBrokerUrl = 'mqtt://192.168.1.14:1883';
       
       const response = await fetch(`${API_BASE}/api/simulator/start`, {
         method: 'POST',
@@ -345,8 +345,8 @@ export default function HomeScreen() {
     };
 
     const copySimulatorCommand = async (mode: 'http' | 'mqtt' = 'http', qos: 0 | 1 | 2 = 1) => {
-      const serverUrl = API_BASE.replace('localhost', '192.168.1.12');
-      const mqttBrokerUrl = 'mqtt://192.168.1.12:1883';
+      const serverUrl = API_BASE.replace('localhost', '192.168.1.14');
+      const mqttBrokerUrl = 'mqtt://192.168.1.14:1883';
       
       let command = `CHANNEL_ID=${channel.id} WRITE_API_KEY=${channel.writeApiKey} SERVER_URL=${serverUrl}`;
       
@@ -365,8 +365,8 @@ export default function HomeScreen() {
     };
 
     const showSimulatorInstructions = () => {
-      const serverUrl = API_BASE.replace('localhost', '192.168.1.12');
-      const mqttBrokerUrl = 'mqtt://192.168.1.12:1883';
+      const serverUrl = API_BASE.replace('localhost', '192.168.1.14');
+      const mqttBrokerUrl = 'mqtt://192.168.1.14:1883';
       
       Alert.alert(
         '� Choose Command Type',
